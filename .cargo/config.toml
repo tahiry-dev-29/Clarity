@@ -1,0 +1,6 @@
+[alias]
+format = "fmt"
+check-all = "clippy --all-targets -- -D warnings"
+test-all = "test"
+build-all = "build"
+start = "run"

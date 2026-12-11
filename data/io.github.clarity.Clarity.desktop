@@ -7,3 +7,4 @@ Icon=clarity
 Terminal=false
 Categories=Utility;TextEditor;
 StartupNotify=true
+StartupWMClass=io.github.clarity.Clarity

@@ -16,6 +16,8 @@ assets = [
     ["target/release/clarity", "usr/bin/clarity", "755"],
     ["data/io.github.clarity.Clarity.desktop", "usr/share/applications/io.github.clarity.Clarity.desktop", "644"],
     ["data/clarity-autostart.desktop", "etc/xdg/autostart/clarity.desktop", "644"],
+    ["data/icons/hicolor/scalable/apps/clarity.svg", "usr/share/icons/hicolor/scalable/apps/clarity.svg", "644"],
+    ["data/icons/hicolor/scalable/apps/clarity-symbolic.svg", "usr/share/icons/hicolor/scalable/apps/clarity-symbolic.svg", "644"],
     ["data/icons/hicolor/256x256/apps/clarity.png", "usr/share/icons/hicolor/256x256/apps/clarity.png", "644"],
 ]
 
@@ -35,4 +37,3 @@ notify-rust = "4"
 ashpd = { version = "0.13", features = ["global_shortcuts"] }
 ksni = "0.3"
 futures-util = "0.3"
-image = { version = "0.25", default-features = false, features = ["png"] }
