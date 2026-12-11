@@ -1,0 +1,7 @@
+/target/
+.env
+.agents/output/*/outputs/
+.idea/
+.vscode/
+*.swp
+.DS_Store

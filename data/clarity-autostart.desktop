@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Clarity
+Comment=Correction du texte du presse-papiers
+Exec=clarity
+Icon=clarity
+Terminal=false
+X-GNOME-Autostart-enabled=true

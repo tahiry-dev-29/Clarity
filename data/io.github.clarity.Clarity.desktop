@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clarity
+Comment=Correction du texte du presse-papiers
+Exec=clarity settings
+Icon=clarity
+Terminal=false
+Categories=Utility;TextEditor;
+StartupNotify=true

@@ -1,0 +1,38 @@
+[package]
+name = "clarity"
+version = "0.1.0"
+edition = "2024"
+description = "GNOME desktop clipboard text correction assistant"
+license = "MIT"
+
+[package.metadata.deb]
+maintainer = "Clarity contributors"
+copyright = "2026, Clarity contributors"
+section = "utils"
+priority = "optional"
+depends = "$auto, gnome-keyring, xdg-desktop-portal"
+extended-description = "Application de bureau GNOME pour corriger le texte du presse-papiers via un raccourci global ou le menu de zone d'état. La clé API est conservée dans le trousseau GNOME."
+assets = [
+    ["target/release/clarity", "usr/bin/clarity", "755"],
+    ["data/io.github.clarity.Clarity.desktop", "usr/share/applications/io.github.clarity.Clarity.desktop", "644"],
+    ["data/clarity-autostart.desktop", "etc/xdg/autostart/clarity.desktop", "644"],
+    ["data/icons/hicolor/256x256/apps/clarity.png", "usr/share/icons/hicolor/256x256/apps/clarity.png", "644"],
+]
+
+[dependencies]
+secret-service = { version = "6", features = ["rt-tokio", "crypto-rust"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+toml = "0.8"
+directories = "6"
+arboard = "3"
+gtk = { package = "gtk4", version = "0.10" }
+adw = { package = "libadwaita", version = "0.8", features = ["v1_5"] }
+notify-rust = "4"
+ashpd = { version = "0.13", features = ["global_shortcuts"] }
+ksni = "0.3"
+futures-util = "0.3"
+image = { version = "0.25", default-features = false, features = ["png"] }
