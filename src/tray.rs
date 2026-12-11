@@ -10,7 +10,7 @@ static CLARITY_ICON: LazyLock<ksni::Icon> = LazyLock::new(|| {
     let width = image.width();
     let height = image.height();
     let mut data = image.into_rgba8().into_vec();
-    for pixel in data.chunks_exact_mut(4) {
+    for pixel in data.as_chunks_mut::<4>().0 {
         pixel.rotate_right(1);
     }
     ksni::Icon {
