@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Rust via rustup : ajoute ~/.cargo/bin au PATH si nécessaire
+if ! command -v cargo >/dev/null 2>&1; then
+    export PATH="$HOME/.cargo/bin:$PATH"
+fi
+
+# Accepte `brs run` ; retire le mot-clé "run" s'il est présent
+if [ "${1:-}" = "run" ]; then
+    shift
+fi
+
+exec cargo run "$@"

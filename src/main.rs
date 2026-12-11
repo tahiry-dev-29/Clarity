@@ -2,6 +2,7 @@ mod api;
 mod application;
 mod config;
 mod keyring;
+mod language;
 mod shortcut;
 mod tone;
 mod tray;
@@ -17,12 +18,18 @@ fn main() {
         if runtime.block_on(application::correct_clipboard()).is_ok() {
             let _ = notify_rust::Notification::new()
                 .summary("Clarity")
-                .body("Texte corrigé et copié")
+                .body(language::text(
+                    "Texte corrigé et copié",
+                    "Text corrected and copied",
+                ))
                 .show();
         } else {
             let _ = notify_rust::Notification::new()
                 .summary("Clarity")
-                .body("Correction impossible. Vérifiez les paramètres.")
+                .body(language::text(
+                    "Correction impossible. Vérifiez les paramètres.",
+                    "Correction failed. Check your settings.",
+                ))
                 .show();
         }
         return;
@@ -33,11 +40,7 @@ fn main() {
         .expect("create Tokio runtime");
     let open_preferences = std::env::args().nth(1).as_deref() == Some("settings");
     let app = adw::Application::builder()
-        .application_id(if open_preferences {
-            "io.github.clarity.clarity-settings"
-        } else {
-            "io.github.clarity.clarity"
-        })
+        .application_id("io.github.clarity.Clarity")
         .build();
     let handle = runtime.handle().clone();
     if open_preferences {
@@ -63,7 +66,10 @@ fn main() {
                     let _ = tokio::task::spawn_blocking(|| {
                         notify_rust::Notification::new()
                             .summary("Clarity")
-                            .body("Icône tray indisponible dans cette session.")
+                            .body(language::text(
+                                "Icône tray indisponible dans cette session.",
+                                "Tray icon unavailable in this session.",
+                            ))
                             .show()
                     })
                     .await;
@@ -78,8 +84,13 @@ fn main() {
                 })
                 .await;
                 let message = match fallback {
-                    Ok(Ok(())) => "Raccourci global activé.",
-                    _ => "Raccourci global indisponible : vérifiez les paramètres GNOME.",
+                    Ok(Ok(())) => {
+                        language::text("Raccourci global activé.", "Global shortcut enabled.")
+                    }
+                    _ => language::text(
+                        "Raccourci global indisponible : vérifiez les paramètres GNOME.",
+                        "Global shortcut unavailable: check GNOME settings.",
+                    ),
                 };
                 let message = message.to_owned();
                 let _ = tokio::task::spawn_blocking(move || {

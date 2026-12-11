@@ -2,132 +2,175 @@
 
 [![CI](https://github.com/tahiry-dev-29/Clarity/actions/workflows/ci.yml/badge.svg)](https://github.com/tahiry-dev-29/Clarity/actions/workflows/ci.yml)
 
-Assistant natif de correction du presse-papiers pour Ubuntu/GNOME. Copiez un texte, appuyez sur `Ctrl+Alt+G` (ou utilisez l'icône de zone d'état) : Clarity le corrige via une API compatible OpenAI, remplace le presse-papiers par le résultat et confirme sans jamais afficher le texte.
+A native clipboard text editor for Ubuntu and GNOME. Copy text, press `Ctrl+Alt+G` (or use the system tray menu), and Clarity corrects it through an OpenAI-compatible API, replaces the clipboard with the result, and confirms completion without displaying the text.
 
-Clarity est une application mono-utilisateur, sans fenêtre principale persistante, sans compte et sans historique. Le cahier des charges complet est dans [`docs/CDC.md`](docs/CDC.md), les décisions d'architecture dans [`.agents/output/Clarity/archi.md`](.agents/output/Clarity/archi.md).
+Clarity is a single-user app with no persistent main window, account, or correction history. See [`docs/CDC.md`](docs/CDC.md) for the full product requirements and [`.agents/output/Clarity/archi.md`](.agents/output/Clarity/archi.md) for architecture decisions.
 
-## Sommaire
+## Contents
 
-- [Fonctionnalités](#fonctionnalités)
-- [Stack technique](#stack-technique)
-- [Prérequis](#prérequis)
-- [Démarrage rapide](#démarrage-rapide)
-- [Utilisation](#utilisation)
+- [Features](#features)
+- [Technology stack](#technology-stack)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Usage](#usage)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
-- [Sécurité et vie privée](#sécurité-et-vie-privée)
-- [Tests et qualité](#tests-et-qualité)
-- [Packaging Debian](#packaging-debian)
-- [Dépannage](#dépannage)
-- [Contribuer](#contribuer)
-- [Licence](#licence)
+- [Security and privacy](#security-and-privacy)
+- [Quality checks](#quality-checks)
+- [Debian package](#debian-package)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Fonctionnalités
+## Features
 
-- Correction du texte du presse-papiers depuis un raccourci global ou le menu de la zone d'état.
-- Six tons de réécriture : Editor (correction seule), Professionnel, Décontracté, Chaleureux, Académique, Concis.
-- Détection automatique de la liste des modèles exposée par l'endpoint (bouton de rafraîchissement dans les préférences).
-- Raccourci configurable depuis l'interface, par défaut `Ctrl+Alt+G`.
-- Clé API conservée dans le trousseau GNOME (Secret Service), jamais dans le fichier de configuration.
-- Notifications sans contenu : aucun extrait du texte corrigé n'est journalisé, notifié ou affiché.
-- Icône de zone d'état via StatusNotifierItem (extension AppIndicator requise) et lancement automatique à la session.
-- Lanceur `.desktop` et paquet `.deb` reproductibles.
+- Correct clipboard text from a global shortcut or the system tray menu.
+- Six writing styles: Editor (corrections only), Professional, Casual, Warm, Academic, and Concise.
+- Load models from `/models` when Preferences opens or the API URL changes. Enter a model ID manually if the API does not provide a catalog.
+- Configure the global shortcut in Preferences. The default is `Ctrl+Alt+G`.
+- Store the API key in GNOME Keyring (Secret Service), never in the configuration file.
+- Send content-free notifications. Corrected text is never logged, included in notifications, or displayed by Clarity.
+- Provide a StatusNotifierItem tray icon (requires the AppIndicator extension) and start automatically at login.
+- Build a reproducible `.desktop` launcher and Debian `.deb` package.
 
-## Stack technique
+## Technology stack
 
-| Couche | Technologie |
+| Layer | Technology |
 | --- | --- |
-| Langage | Rust stable, édition 2024 |
-| Interface | GTK4 + libadwaita (`gtk4`, `libadwaita`) |
-| Runtime async | Tokio |
+| Language | Stable Rust, 2024 edition |
+| UI | GTK4 + libadwaita (`gtk4`, `libadwaita`) |
+| Async runtime | Tokio |
 | HTTP | `reqwest` (rustls) + `serde` / `serde_json` |
-| Presse-papiers | `arboard` |
-| Raccourcis Wayland | `ashpd` (portail GlobalShortcuts) |
-| Zone d'état | `ksni` (StatusNotifierItem) |
+| Clipboard | `arboard` |
+| Wayland shortcuts | `ashpd` (GlobalShortcuts portal) |
+| System tray | `ksni` (StatusNotifierItem) |
 | Notifications | `notify-rust` |
 | Secrets | `secret-service` (GNOME Keyring) |
 | Configuration | `toml` + `directories` |
 | Packaging | `cargo-deb` |
 
-## Prérequis
+## Requirements
 
-- Ubuntu 24.04 (ou distribution GNOME équivalente) avec une session Wayland ou X11.
-- Rust stable (installé via [rustup](https://rustup.rs) ; `~/.cargo/bin` doit être dans le `PATH`).
-- Bibliothèques de développement GTK4 et libadwaita :
+- Ubuntu 24.04 or an equivalent GNOME distribution, using Wayland or X11.
+- Stable Rust installed with [rustup](https://rustup.rs). Make sure `~/.cargo/bin` is in your `PATH`.
+- GTK4 and libadwaita development libraries:
 
   ```sh
   sudo apt update
   sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev
   ```
 
-- À l'exécution : `gnome-keyring` et `xdg-desktop-portal`.
-- Optionnel pour la zone d'état : l'extension GNOME « AppIndicator and KStatusNotifierItem Support ».
-- Optionnel pour le paquet `.deb` : `cargo-deb` (`cargo install cargo-deb`).
+- At runtime: `gnome-keyring` and `xdg-desktop-portal`.
+- Optional for the system tray: the GNOME “AppIndicator and KStatusNotifierItem Support” extension.
+- Optional for `.deb` packaging: `cargo-deb` (`cargo install cargo-deb`).
 
-## Démarrage rapide
+## Quick start
 
-### 1. Cloner le dépôt
+### 1. Clone the repository
 
 ```sh
 git clone git@github.com:tahiry-dev-29/Clarity.git
 cd Clarity
 ```
 
-### 2. Compiler
+### 2. Build
 
 ```sh
 cargo build --release
 ```
 
-Le binaire est produit dans `target/release/clarity`.
+The binary is created at `target/release/clarity`.
 
-### 3. Lancer en développement
+### 3. Run during development
 
 ```sh
-# Mode tray + raccourci global (usage normal)
+# Start the tray icon and global shortcut
 cargo run
 
-# Ouvrir directement les préférences
+# Open Preferences directly
 cargo run -- settings
 
-# Corriger une fois le presse-papiers depuis le terminal
+# Correct the clipboard once from the terminal
 cargo run -- correct
 ```
 
-### 4. Configurer l'API
+#### `brs` launcher
+
+Add the `scripts` directory to your `PATH` or create a symbolic link:
+
+```sh
+# Option A: symbolic link (~/.local/bin is commonly in PATH)
+ln -sf "$HOME/Projects/rust/Clarity/scripts/brs" "$HOME/.local/bin/brs"
+
+# Option B: add an alias to ~/.bashrc or ~/.zshrc
+alias brs="$HOME/Projects/rust/Clarity/scripts/brs"
+```
+
+Reload your shell with `source ~/.bashrc`, or open a new terminal.
+
+`brs` detects the project type in the current directory and runs the matching command:
+
+| Project | Detected file | Command |
+| --- | --- | --- |
+| Rust / Clarity | `Cargo.toml` | `cargo run` |
+| Flutter | `pubspec.yaml` | `flutter run` |
+| Angular | `angular.json` | `ng serve` |
+| Next.js | `package.json` with a `next` dependency | `npm run dev` |
+| Node | `package.json` | `npm start` |
+
+Run it from the project directory:
+
+```sh
+# Run the detected project
+brs
+
+# Same as above
+brs run
+
+# Pass extra arguments (for example, to Flutter)
+brs -- -d chrome
+
+# Clarity-specific commands
+brs -- settings      # open Preferences
+brs -- correct       # correct the clipboard
+```
+
+If no supported project file is found, `brs` reports an error and asks you to move to a project directory.
+
+### 4. Configure the API
 
 ```sh
 cargo run -- settings
 ```
 
-Renseignez l'URL de l'API, la clé, choisissez un modèle puis enregistrez. La clé part dans le trousseau GNOME, le reste dans `~/.config/clarity/config.toml`.
+Enter the API URL and key, choose a model, and save. Clarity stores the key in GNOME Keyring and the other settings in `~/.config/clarity/config.toml`.
 
-### 5. Installer l'autostart (sans paquet)
+### 5. Enable autostart (without installing the package)
 
 ```sh
 mkdir -p ~/.config/autostart
 cp data/clarity-autostart.desktop ~/.config/autostart/clarity.desktop
-# vérifiez que 'clarity' est dans le PATH, ou ajustez la ligne Exec=
+# Make sure 'clarity' is in PATH, or update the Exec= line
 ```
 
-Déconnectez-vous puis reconnectez-vous, ou lancez `clarity` manuellement. Activez l'extension AppIndicator pour faire apparaître l'icône.
+Sign out and back in, or start `clarity` manually. Enable the AppIndicator extension to show the tray icon.
 
-## Utilisation
+## Usage
 
-| Action | Résultat |
+| Action | Result |
 | --- | --- |
-| `clarity` | Démarre la zone d'état et enregistre le raccourci global. |
-| `clarity correct` | Lit, corrige puis remplace le presse-papiers, avec notification de succès ou d'échec. |
-| `clarity settings` | Ouvre la fenêtre de préférences (API, clé, modèle, ton, raccourci). |
-| `Ctrl+Alt+G` | Déclenche la correction du texte copié. |
+| `clarity` | Starts the tray icon and registers the global shortcut. |
+| `clarity correct` | Reads, corrects, and replaces clipboard text, then sends a success or error notification. |
+| `clarity settings` | Opens Preferences for the API, key, model, writing style, and shortcut. |
+| `Ctrl+Alt+G` | Corrects the copied text. |
 
-Le flux est identique quel que soit le déclencheur : portail GlobalShortcuts en priorité ; si le portail est indisponible (certaines sessions GNOME 46), Clarity enregistre le raccourci dans les raccourcis personnalisés GNOME via `gsettings` sans écraser les raccourcis existants.
+All triggers use the same flow. Clarity prefers the GlobalShortcuts portal. If the portal is unavailable (as in some GNOME 46 sessions), it registers the shortcut through GNOME custom shortcuts with `gsettings`, preserving existing shortcuts.
 
 ## Configuration
 
-### Fichier de configuration
+### Configuration file
 
-Emplacement : `~/.config/clarity/config.toml` (respecte `$XDG_CONFIG_HOME`).
+Location: `~/.config/clarity/config.toml` (respects `$XDG_CONFIG_HOME`).
 
 ```toml
 endpoint = "https://api.groq.com/openai/v1/chat/completions"
@@ -136,109 +179,110 @@ tone = "Editor"
 shortcut = "<Control><Alt>g"
 ```
 
-| Clé | Défaut | Description |
+| Key | Default | Description |
 | --- | --- | --- |
-| `endpoint` | `https://api.groq.com/openai/v1/chat/completions` | URL de complétion, compatible OpenAI. Doit être HTTP(S) avec un hôte valide. |
-| `model` | *(vide)* | Identifiant du modèle. Obligatoire : l'enregistrement échoue tant qu'il est vide. |
-| `tone` | `Editor` | Un des six tons ci-dessous. |
-| `shortcut` | `<Control><Alt>g` | Accélérateur GTK (`<Control>`, `<Alt>`, `<Shift>`, `<Super>`). |
+| `endpoint` | `https://api.groq.com/openai/v1/chat/completions` | OpenAI-compatible completion URL. Must use HTTP(S) and include a valid host. |
+| `model` | *(empty)* | Model ID. Required before settings can be saved. |
+| `tone` | `Editor` | One of the six writing styles below. |
+| `shortcut` | `<Control><Alt>g` | GTK accelerator, using `<Control>`, `<Alt>`, `<Shift>`, and `<Super>`. |
 
-### Clé API
+### API key
 
-- Saisie dans les préférences, stockée via Secret Service sous l'attribut `application=Clarity`, `purpose=api-key`.
-- Jamais écrite dans `config.toml`, jamais journalisée.
-- « Supprimer la clé » efface l'entrée du trousseau.
+- Enter the key in Preferences. Secret Service stores it with `application=Clarity` and `purpose=api-key` attributes.
+- Clarity never writes the key to `config.toml` or logs.
+- Select **Remove saved API key** to delete it from GNOME Keyring.
 
-### Tons
+### Writing styles
 
-| Nom affiché | Effet |
+| Name | Effect |
 | --- | --- |
-| Editor | Corrige orthographe, grammaire, conjugaison et ponctuation sans reformuler. |
-| Professionnel | Registre professionnel et soigné, sens conservé. |
-| Décontracté | Registre oral et naturel entre collègues. |
-| Chaleureux | Ton bienveillant, phrases courtes. |
-| Académique | Registre académique et précis, sans tournures familières. |
-| Concis | Corrige et raccourcit sans perdre l'information essentielle. |
+| Editor | Fixes spelling, grammar, and punctuation without rewriting. |
+| Professional | Uses a polished professional style while preserving meaning. |
+| Casual | Uses a natural, conversational style. |
+| Warm | Uses a kind tone and short sentences. |
+| Academic | Uses a precise academic style and avoids casual phrasing. |
+| Concise | Corrects and shortens without losing key information. |
 
-Tous les prompts conservent la langue source, n'ajoutent aucun préambule et répondent uniquement avec le texte final.
+Prompts preserve the source language and return only the final text, with no preamble.
 
-### Fournisseurs compatibles
+### Compatible API providers
 
-Tout endpoint qui expose `/chat/completions` et, pour la découverte des modèles, `/models`. L'URL des modèles est dérivée de l'endpoint en remplaçant le suffixe `chat/completions` (ou en conservant le préfixe de version, ex. `/v1/models`).
+Any endpoint that supports `/chat/completions` and, for model discovery, `/models`. Clarity derives the models URL by replacing the `chat/completions` suffix while preserving the version prefix (for example, `/v1/models`).
 
 ## Architecture
 
-### Structure
+### Project structure
 
 ```
 ├── src/
-│   ├── main.rs          # Point d'entrée, modes tray / settings / correct
-│   ├── application.rs   # Cas d'usage : presse-papiers → API → presse-papiers
-│   ├── api.rs           # Client OpenAI-compatible, payload, découverte des modèles
-│   ├── config.rs        # Validation et persistance TOML
-│   ├── keyring.rs       # Lecture/écriture/suppression du secret (Secret Service)
-│   ├── tone.rs          # Enum des tons et prompts système
-│   ├── shortcut.rs      # Portail GlobalShortcuts + fallback gsettings GNOME
-│   ├── tray.rs          # Icône StatusNotifierItem et menu
+│   ├── main.rs          # Entry point; tray, settings, and correct modes
+│   ├── application.rs   # Use case: clipboard → API → clipboard
+│   ├── api.rs           # OpenAI-compatible client, payload, model discovery
+│   ├── config.rs        # Validation and TOML persistence
+│   ├── keyring.rs       # Secret Service read, write, and delete operations
+│   ├── language.rs      # System locale selection and UI translations
+│   ├── tone.rs          # Writing style enum and system prompts
+│   ├── shortcut.rs      # GlobalShortcuts portal and GNOME gsettings fallback
+│   ├── tray.rs          # StatusNotifierItem icon and menu
 │   └── ui/
-│       └── preferences.rs # Fenêtre AdwPreferencesWindow
-├── data/                # Fichiers .desktop et icône Hicolor
-├── docs/CDC.md          # Cahier des charges produit
-├── .github/workflows/   # CI (fmt, clippy, test, build)
-├── Cargo.toml           # Métadonnées, dépendances, packaging cargo-deb
+│       └── preferences.rs # AdwPreferencesWindow
+├── data/                # Desktop files and Hicolor icons
+├── docs/CDC.md          # Product requirements
+├── .github/workflows/   # CI (format, clippy, tests, build)
+├── Cargo.toml           # Metadata, dependencies, cargo-deb packaging
 └── LICENSE              # MIT
 ```
 
-### Modules et frontières
+### Module boundaries
 
-- **`config`** valide l'endpoint, le modèle et le ton ; les erreurs sont typées (`ConfigError`).
-- **`tone`** ne dépend ni de GTK ni du réseau.
-- **`api`** construit la requête `chat/completions`, impose un timeout de 90 s et valide la réponse (`choices[0].message.content`).
-- **`application`** orchestre le cas d'usage complet et agrège les erreurs (`CorrectionError`).
-- **`shortcut`** et **`tray`** sont des adaptateurs d'intégration GNOME/DBus.
-- **`ui`** se limite aux préférences et aux retours d'état.
+- **`config`** validates the endpoint, model, and writing style. Errors use the `ConfigError` type.
+- **`tone`** has no GTK or network dependencies.
+- **`api`** builds `chat/completions` requests, enforces a 90-second timeout, and validates `choices[0].message.content`.
+- **`application`** coordinates the correction flow and collects errors in `CorrectionError`.
+- **`shortcut`** and **`tray`** integrate with GNOME and D-Bus.
+- **`ui`** handles Preferences and status messages.
 
-### Flux de correction
+### Correction flow
 
 ```
-Déclencheur (raccourci, tray ou CLI)
+Trigger (shortcut, tray, or CLI)
         │
         ▼
-Chargement config + clé du trousseau
+Load configuration and key from keyring
         │
         ▼
-Lecture du presse-papiers (arboard)
-        │  texte vide → erreur, aucune confirmation
+Read clipboard (arboard)
+        │  empty text → error, no success notification
         ▼
-Requête POST /chat/completions (ton + texte)
-        │  erreur réseau/HTTP/réponse → erreur, aucune confirmation
+POST /chat/completions (style + text)
+        │  network/HTTP/response error → error, no success notification
         ▼
-Remplacement du presse-papiers
+Replace clipboard contents
         │
         ▼
-Notification « Texte corrigé et copié » (sans contenu)
+“Text corrected and copied” notification (no text content)
 ```
 
-## Sécurité et vie privée
+## Security and privacy
 
-- Le texte copié n'est envoyé au fournisseur configuré qu'au déclenchement explicite d'une correction.
-- Aucun historique, aucune prévisualisation, aucun aperçu dans les notifications.
-- La clé API ne transite que vers l'endpoint configuré, en en-tête `Authorization: Bearer`.
-- Le trousseau GNOME protège le secret au repos ; `config.toml` ne contient que des préférences.
-- En cas de doute sur un fournisseur, vérifiez sa politique de conservation des données : Clarity ne peut pas la contrôler.
+- Clarity sends copied text to the configured provider only when you explicitly trigger a correction.
+- Clarity keeps no history, preview, or notification content containing the text.
+- The API key is sent only to the configured endpoint in the `Authorization: Bearer` header.
+- GNOME Keyring protects the secret at rest. `config.toml` contains preferences only.
+- Review your provider's data-retention policy. Clarity cannot control it.
 
-## Tests et qualité
+## Quality checks
 
-| Commande | Rôle |
+| Command | Purpose |
 | --- | --- |
-| `cargo fmt --check` | Vérifie le formatage (CI). |
-| `cargo clippy --all-targets -- -D warnings` | Lint strict (CI). |
-| `cargo test` | Tests unitaires (config, API, tons). |
-| `cargo build` | Compilation de vérification (CI). |
+| `cargo fmt --check` | Check formatting (also run in CI). |
+| `cargo clippy --all-targets -- -D warnings` | Run strict lint checks (also run in CI). |
+| `cargo test` | Run unit tests for configuration, API, and writing styles. |
+| `cargo build` | Verify the project compiles (also run in CI). |
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) exécute ces quatre commandes sur `ubuntu-24.04` à chaque push et pull request. Les tests couvrent notamment l'absence de champ secret dans le TOML, la dérivation des URLs `/models`, les réponses HTTP invalides et l'unicité des prompts de ton.
+GitHub Actions runs all four commands on `ubuntu-24.04` for every push and pull request. Tests cover the absence of secrets in TOML, `/models` URL derivation, invalid HTTP responses, and unique style prompts.
 
-## Packaging Debian
+## Debian package
 
 ```sh
 cargo install cargo-deb
@@ -246,63 +290,73 @@ cargo build --release
 cargo deb --no-build
 ```
 
-Le paquet est généré dans `target/debian/clarity_*.deb` et installe :
+The package is created at `target/debian/clarity_*.deb` and installs:
 
-| Fichier source | Destination |
+| Source file | Destination |
 | --- | --- |
 | `target/release/clarity` | `/usr/bin/clarity` |
 | `data/io.github.clarity.Clarity.desktop` | `/usr/share/applications/` |
 | `data/clarity-autostart.desktop` | `/etc/xdg/autostart/clarity.desktop` |
+| `data/icons/hicolor/scalable/apps/clarity.svg` | `/usr/share/icons/hicolor/scalable/apps/` |
+| `data/icons/hicolor/scalable/apps/clarity-symbolic.svg` | `/usr/share/icons/hicolor/scalable/apps/` |
 | `data/icons/hicolor/256x256/apps/clarity.png` | `/usr/share/icons/hicolor/256x256/apps/` |
 
-Dépendances déclarées : `gnome-keyring`, `xdg-desktop-portal`, plus les bibliothèques GTK détectées automatiquement.
+Declared dependencies: `gnome-keyring`, `xdg-desktop-portal`, and automatically detected GTK libraries.
 
 ```sh
 sudo apt install ./target/debian/clarity_*.deb
 ```
 
-Après installation, ouvrez une nouvelle session GNOME pour l'autostart et activez l'extension AppIndicator pour l'icône de zone d'état.
+To rebuild and reinstall the repository version on this computer:
 
-## Dépannage
+```sh
+./scripts/reinstall.sh
+```
+
+The script builds the release binary, creates the Debian package, and installs it with `apt` via `sudo`. It preserves your preferences and GNOME Keyring key.
+
+Sign in to a new GNOME session to activate autostart. Enable the AppIndicator extension to show the system tray icon.
+
+## Troubleshooting
 
 ### `cargo: command not found`
 
-`~/.cargo/bin` n'est pas dans le `PATH`. Ajoutez `. "$HOME/.cargo/env"` à votre shell, ou lancez `source ~/.cargo/env`.
+`~/.cargo/bin` is not in your `PATH`. Add `. "$HOME/.cargo/env"` to your shell configuration or run `source ~/.cargo/env`.
 
-### Erreur de compilation GTK / libadwaita
+### GTK or libadwaita build errors
 
-Installez les en-têtes de développement :
+Install the development libraries:
 
 ```sh
 sudo apt install pkg-config libgtk-4-dev libadwaita-1-dev
 ```
 
-### L'icône tray n'apparaît pas
+### The tray icon does not appear
 
-Installez et activez l'extension « AppIndicator and KStatusNotifierItem Support », puis redémarrez GNOME Shell. Sans l'extension, `ksni` ne peut pas afficher l'icône ; les notifications d'erreur restent visibles.
+Install and enable the “AppIndicator and KStatusNotifierItem Support” extension, then restart GNOME Shell. Without the extension, `ksni` cannot show the icon; error notifications remain available.
 
-### Le raccourci global ne fonctionne pas
+### The global shortcut does not work
 
-- Sur Wayland, le portail GlobalShortcuts demande un consentement ; acceptez-le.
-- Si le portail est absent, Clarity bascule sur `gsettings` et affiche une notification. Vérifiez `Paramètres → Clavier → Raccourcis personnalisés` pour l'entrée « Clarity ».
-- Modifiez le raccourci dans les préférences puis relancez l'application.
+- On Wayland, approve the GlobalShortcuts portal request.
+- If the portal is unavailable, Clarity uses `gsettings` and sends a notification. Check **Settings → Keyboard → Custom Shortcuts** for the “Clarity” entry.
+- Change the shortcut in Preferences, then restart Clarity.
 
-### « Correction impossible. Vérifiez les paramètres. »
+### “Could not correct the text. Check your settings and try again.”
 
-Cause possible : modèle vide, endpoint invalide, clé absente du trousseau, presse-papiers vide, ou erreur HTTP/réseau. Ouvrez `clarity settings`, vérifiez l'URL, le modèle et la clé, puis réessayez. Les détails ne sont volontairement pas exposés dans la notification.
+The model may be empty, the endpoint invalid, the key missing from GNOME Keyring, the clipboard empty, or the API request may have failed. Open `clarity settings`, check the URL, model, and key, then try again. Notifications do not expose technical details.
 
-### La clé n'est pas trouvée
+### The API key cannot be found
 
-Vérifiez que `gnome-keyring` tourne et que le trousseau est déverrouillé. En session minimale, démarrez le service ou ouvrez les préférences pour ressaisir la clé.
+Make sure `gnome-keyring` is running and unlocked. In a minimal session, start the service or open Preferences and enter the key again.
 
-## Contribuer
+## Contributing
 
-1. Lisez [`AGENT.md`](AGENT.md), [`docs/CDC.md`](docs/CDC.md) et [`.agents/rules/stack.md`](.agents/rules/stack.md).
-2. Créez une branche de travail.
-3. Gardez les frontières décrites ci-dessus : le cœur du cas d'usage ne dépend pas de GTK/DBus.
-4. Avant de pousser : `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build`.
-5. N'ajoutez jamais de journalisation du presse-papiers, de la clé ou de la réponse API.
+1. Read [`AGENT.md`](AGENT.md), [`docs/CDC.md`](docs/CDC.md), and [`.agents/rules/stack.md`](.agents/rules/stack.md).
+2. Create a working branch.
+3. Keep the module boundaries described above: the use-case core must not depend on GTK or D-Bus.
+4. Before pushing, run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `cargo build`.
+5. Never log clipboard contents, API keys, or API responses.
 
-## Licence
+## License
 
-MIT — voir [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

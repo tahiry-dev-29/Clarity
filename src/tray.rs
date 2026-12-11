@@ -1,24 +1,5 @@
 use ksni::{Tray, TrayMethods, menu::StandardItem};
-use std::{process::Command, sync::LazyLock};
-
-static CLARITY_ICON: LazyLock<ksni::Icon> = LazyLock::new(|| {
-    let image = image::load_from_memory_with_format(
-        include_bytes!("../data/icons/hicolor/256x256/apps/clarity.png"),
-        image::ImageFormat::Png,
-    )
-    .expect("Clarity icon must be a valid PNG");
-    let width = image.width();
-    let height = image.height();
-    let mut data = image.into_rgba8().into_vec();
-    for pixel in data.as_chunks_mut::<4>().0 {
-        pixel.rotate_right(1);
-    }
-    ksni::Icon {
-        width: width as i32,
-        height: height as i32,
-        data,
-    }
-});
+use std::process::Command;
 
 #[derive(Debug, Default)]
 pub struct ClarityTray;
@@ -33,23 +14,20 @@ impl Tray for ClarityTray {
     }
 
     fn icon_name(&self) -> String {
-        "clarity".to_owned()
-    }
-
-    fn icon_pixmap(&self) -> Vec<ksni::Icon> {
-        vec![CLARITY_ICON.clone()]
+        "clarity-symbolic".to_owned()
     }
 
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         vec![
             StandardItem {
-                label: "Corriger le presse-papiers".to_owned(),
+                label: crate::language::text("Corriger le presse-papiers", "Correct clipboard")
+                    .to_owned(),
                 activate: Box::new(|_| super::shortcut::launch_corrector()),
                 ..Default::default()
             }
             .into(),
             StandardItem {
-                label: "Paramètres".to_owned(),
+                label: crate::language::text("Paramètres", "Settings").to_owned(),
                 activate: Box::new(|_| {
                     if let Ok(executable) = std::env::current_exe() {
                         let _ = Command::new(executable).arg("settings").spawn();
@@ -60,7 +38,7 @@ impl Tray for ClarityTray {
             .into(),
             ksni::MenuItem::Separator,
             StandardItem {
-                label: "Quitter Clarity".to_owned(),
+                label: crate::language::text("Quitter Clarity", "Quit Clarity").to_owned(),
                 activate: Box::new(|_| std::process::exit(0)),
                 ..Default::default()
             }

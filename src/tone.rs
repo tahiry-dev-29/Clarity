@@ -21,38 +21,37 @@ impl Tone {
     pub fn display_name(self) -> &'static str {
         match self {
             Self::Editor => "Editor",
-            Self::Professional => "Professionnel",
-            Self::Casual => "Décontracté",
-            Self::Warm => "Chaleureux",
-            Self::Academic => "Académique",
-            Self::Concise => "Concis",
+            Self::Professional => crate::language::text("Professionnel", "Professional"),
+            Self::Casual => crate::language::text("Décontracté", "Casual"),
+            Self::Warm => crate::language::text("Chaleureux", "Warm"),
+            Self::Academic => crate::language::text("Académique", "Academic"),
+            Self::Concise => crate::language::text("Concis", "Concise"),
+        }
+    }
+
+    pub fn matches_display_name(self, name: &str) -> bool {
+        match self {
+            Self::Editor => name == "Editor",
+            Self::Professional => matches!(name, "Professionnel" | "Professional"),
+            Self::Casual => matches!(name, "Décontracté" | "Casual"),
+            Self::Warm => matches!(name, "Chaleureux" | "Warm"),
+            Self::Academic => matches!(name, "Académique" | "Academic"),
+            Self::Concise => matches!(name, "Concis" | "Concise"),
         }
     }
 
     pub fn system_prompt(self) -> String {
         let instruction = match self {
             Self::Editor => {
-                "Corrige uniquement les fautes d'orthographe, de grammaire, de conjugaison et de ponctuation. Ne reformule pas les phrases, ne change pas le vocabulaire, ne résume pas."
+                "Fix spelling, grammar, and punctuation. Preserve wording; do not rewrite."
             }
-            Self::Professional => {
-                "Réécris le texte dans un registre professionnel et soigné, en corrigeant aussi les fautes. Garde le sens exact, évite le jargon inutile."
-            }
-            Self::Casual => {
-                "Réécris le texte dans un registre décontracté et naturel, comme à l'oral entre collègues. Corrige les fautes au passage."
-            }
-            Self::Warm => {
-                "Réécris le texte avec un ton chaleureux et bienveillant, tout en corrigeant les fautes. Garde les phrases courtes."
-            }
-            Self::Academic => {
-                "Réécris le texte dans un registre académique et précis, en corrigeant les fautes. Évite les tournures familières."
-            }
-            Self::Concise => {
-                "Corrige les fautes et raccourcis le texte au maximum sans perdre d'information essentielle."
-            }
+            Self::Professional => "Make it professional and clear. Preserve meaning; fix errors.",
+            Self::Casual => "Make it natural and conversational. Fix errors; preserve meaning.",
+            Self::Warm => "Make it warm and kind. Fix errors; keep sentences short.",
+            Self::Academic => "Make it precise and academic. Fix errors; avoid casual language.",
+            Self::Concise => "Fix errors and shorten without losing key information.",
         };
-        format!(
-            "Tu es un assistant de correction de texte. Conserve la langue d'origine du texte (ne traduis jamais). Réponds uniquement avec le texte final, sans commentaire, sans guillemets, sans préambule. {instruction}"
-        )
+        format!("Edit in the original language. Output only the result. {instruction}")
     }
 }
 
@@ -79,19 +78,19 @@ mod tests {
         assert!(
             prompts
                 .iter()
-                .all(|prompt| prompt.contains("ne traduis jamais"))
+                .all(|prompt| prompt.contains("original language"))
         );
         assert!(
             prompts
                 .iter()
-                .all(|prompt| prompt.contains("uniquement avec le texte final"))
+                .all(|prompt| prompt.contains("Output only the result"))
         );
     }
 
     #[test]
     fn editor_prompt_forbids_rewriting() {
         let prompt = Tone::Editor.system_prompt();
-        assert!(prompt.contains("Ne reformule pas les phrases"));
-        assert!(prompt.contains("ne résume pas"));
+        assert!(prompt.contains("Preserve wording"));
+        assert!(prompt.contains("do not rewrite"));
     }
 }

@@ -34,6 +34,19 @@ impl Default for Config {
     }
 }
 
+pub fn is_audio_only_model(model: &str) -> bool {
+    let model_id = model
+        .trim()
+        .rsplit('/')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    model_id.starts_with("whisper-")
+        || model_id.starts_with("distil-whisper-")
+        || model_id.starts_with("playai-tts-")
+        || model_id.starts_with("orpheus-")
+}
+
 impl Config {
     pub fn selected_tone(&self) -> Result<Tone, ConfigError> {
         Tone::ALL
@@ -49,6 +62,9 @@ impl Config {
         }
         if self.model.trim().is_empty() {
             return Err(ConfigError::MissingModel);
+        }
+        if is_audio_only_model(&self.model) {
+            return Err(ConfigError::AudioOnlyModel);
         }
         self.selected_tone()?;
         Ok(())
@@ -87,6 +103,8 @@ pub enum ConfigError {
     InvalidEndpoint,
     #[error("Set an API model in preferences")]
     MissingModel,
+    #[error("This model only supports audio tasks, not chat completion")]
+    AudioOnlyModel,
     #[error("The saved tone is not supported")]
     InvalidTone,
     #[error("Could not determine the user's configuration directory")]
@@ -116,5 +134,19 @@ mod tests {
         let serialized = toml::to_string(&Config::default()).unwrap();
         assert!(!serialized.contains("api_key"));
         assert!(!serialized.contains("secret"));
+    }
+
+    #[test]
+    fn audio_only_models_cannot_be_used_for_text_correction() {
+        let mut config = Config {
+            model: "whisper-large-v3-turbo".to_owned(),
+            ..Config::default()
+        };
+        assert!(matches!(
+            config.validate(),
+            Err(super::ConfigError::AudioOnlyModel)
+        ));
+        config.model = "openai/gpt-oss-20b".to_owned();
+        assert!(config.validate().is_ok());
     }
 }

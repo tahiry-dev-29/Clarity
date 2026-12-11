@@ -290,7 +290,6 @@ dependencies = [
  "directories",
  "futures-util",
  "gtk4",
- "image",
  "ksni",
  "libadwaita",
  "notify-rust",
