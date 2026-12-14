@@ -15,21 +15,10 @@ fn main() {
             .enable_all()
             .build()
             .expect("create Tokio runtime");
-        if runtime.block_on(application::correct_clipboard()).is_ok() {
+        if let Err(error) = runtime.block_on(application::correct_clipboard()) {
             let _ = notify_rust::Notification::new()
                 .summary("Clarity")
-                .body(language::text(
-                    "Texte corrigé et copié",
-                    "Text corrected and copied",
-                ))
-                .show();
-        } else {
-            let _ = notify_rust::Notification::new()
-                .summary("Clarity")
-                .body(language::text(
-                    "Correction impossible. Vérifiez les paramètres.",
-                    "Correction failed. Check your settings.",
-                ))
+                .body(ui::preferences::messages::correction_error_message(&error))
                 .show();
         }
         return;
@@ -60,20 +49,8 @@ fn main() {
     let startup_handle = handle.clone();
     app.connect_startup(move |_| {
         startup_handle.spawn(async {
-            match tray::start().await {
-                Ok(_tray) => std::future::pending::<()>().await,
-                Err(_) => {
-                    let _ = tokio::task::spawn_blocking(|| {
-                        notify_rust::Notification::new()
-                            .summary("Clarity")
-                            .body(language::text(
-                                "Icône tray indisponible dans cette session.",
-                                "Tray icon unavailable in this session.",
-                            ))
-                            .show()
-                    })
-                    .await;
-                }
+            if let Ok(_tray) = tray::start().await {
+                std::future::pending::<()>().await;
             }
         });
         startup_handle.spawn(async {
@@ -83,23 +60,7 @@ fn main() {
                     shortcut::install_gnome_settings_fallback(&trigger)
                 })
                 .await;
-                let message = match fallback {
-                    Ok(Ok(())) => {
-                        language::text("Raccourci global activé.", "Global shortcut enabled.")
-                    }
-                    _ => language::text(
-                        "Raccourci global indisponible : vérifiez les paramètres GNOME.",
-                        "Global shortcut unavailable: check GNOME settings.",
-                    ),
-                };
-                let message = message.to_owned();
-                let _ = tokio::task::spawn_blocking(move || {
-                    notify_rust::Notification::new()
-                        .summary("Clarity")
-                        .body(&message)
-                        .show()
-                })
-                .await;
+                let _ = fallback;
                 std::future::pending::<()>().await;
             }
         });

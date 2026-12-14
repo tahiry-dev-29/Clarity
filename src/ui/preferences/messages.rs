@@ -12,7 +12,7 @@ pub(super) fn config_error_message(error: &ConfigError) -> &'static str {
     }
 }
 
-pub(super) fn correction_error_message(error: &CorrectionError) -> &'static str {
+pub(crate) fn correction_error_message(error: &CorrectionError) -> &'static str {
     match error {
         CorrectionError::EmptyClipboard => "Le presse-papiers ne contient pas de texte",
         CorrectionError::Config(ConfigError::AudioOnlyModel) => {

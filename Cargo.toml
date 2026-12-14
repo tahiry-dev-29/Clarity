@@ -1,6 +1,6 @@
 [package]
 name = "clarity"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "GNOME desktop clipboard text correction assistant"
 license = "MIT"
@@ -11,7 +11,7 @@ copyright = "2026, Clarity contributors"
 section = "utils"
 priority = "optional"
 depends = "$auto, gnome-keyring, xdg-desktop-portal"
-extended-description = "Application de bureau GNOME pour corriger le texte du presse-papiers via un raccourci global ou le menu de zone d'état. La clé API est conservée dans le trousseau GNOME."
+extended-description = "GNOME desktop application for correcting clipboard text using a global shortcut or the system tray menu. The API key is stored in GNOME Keyring."
 assets = [
     ["target/release/clarity", "usr/bin/clarity", "755"],
     ["data/io.github.clarity.Clarity.desktop", "usr/share/applications/io.github.clarity.Clarity.desktop", "644"],

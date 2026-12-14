@@ -193,7 +193,7 @@ fn preferences_window_size() -> (i32, i32) {
 }
 
 mod action_events;
-mod messages;
+pub(crate) mod messages;
 mod model_events;
 mod model_fetch;
 mod widgets;

@@ -20,7 +20,7 @@ cargo deb --no-build
 shopt -s nullglob
 packages=(target/debian/clarity_*.deb)
 if ((${#packages[@]} == 0)); then
-  echo "Aucun paquet Clarity trouvé dans target/debian." >&2
+  echo "No Clarity package found in target/debian." >&2
   exit 1
 fi
 
@@ -31,6 +31,6 @@ for package in "${packages[@]:1}"; do
   fi
 done
 
-echo "Réinstallation depuis $latest_package"
+echo "Reinstalling from $latest_package"
 sudo apt install --reinstall "./$latest_package"
-echo "Clarity est réinstallé. Fermez puis rouvrez votre session GNOME pour actualiser le démarrage automatique."
+echo "Clarity has been reinstalled. Log out and back in to refresh autostart."

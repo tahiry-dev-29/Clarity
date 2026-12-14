@@ -85,13 +85,13 @@ The binary is created at `target/release/clarity`.
 
 ```sh
 # Start the tray icon and global shortcut
-cargo run
+./scripts/dev.sh
 
 # Open Preferences directly
-cargo run -- settings
+./scripts/dev.sh settings
 
 # Correct the clipboard once from the terminal
-cargo run -- correct
+./scripts/dev.sh correct
 ```
 
 #### `brs` launcher
@@ -310,10 +310,10 @@ sudo apt install ./target/debian/clarity_*.deb
 To rebuild and reinstall the repository version on this computer:
 
 ```sh
-./scripts/reinstall.sh
+./scripts/install-release.sh
 ```
 
-The script builds the release binary, creates the Debian package, and installs it with `apt` via `sudo`. It preserves your preferences and GNOME Keyring key.
+The script builds the release binary, creates the Debian package, and reinstalls it with `apt` via `sudo`. It preserves your preferences and GNOME Keyring key. `scripts/reinstall.sh` remains available as an alias for this workflow.
 
 Sign in to a new GNOME session to activate autostart. Enable the AppIndicator extension to show the system tray icon.
 
