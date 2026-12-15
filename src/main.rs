@@ -37,17 +37,18 @@ fn main() {
         .application_id("io.github.clarity.Clarity")
         .build();
     let handle = runtime.handle().clone();
-    if open_preferences {
-        let settings_handle = handle.clone();
-        app.connect_activate(move |app| {
+    let settings_handle = handle.clone();
+    app.add_action_entries([gtk::gio::ActionEntry::builder("settings")
+        .activate(move |app: &adw::Application, _, _| {
             ui::preferences::show(app, settings_handle.clone());
-        });
-        app.run();
-        return;
-    }
-
+        })
+        .build()]);
+    app.connect_activate(move |app| {
+        if open_preferences {
+            app.activate_action("settings", None);
+        }
+    });
     let _hold_guard = app.hold();
-    app.connect_activate(|_| {});
     let startup_handle = handle.clone();
     app.connect_startup(move |_| {
         startup_handle.spawn(async {

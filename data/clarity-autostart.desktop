@@ -2,6 +2,8 @@
 Type=Application
 Name=Clarity
 Comment=Correction du texte du presse-papiers
+Comment[fr]=Correction du texte du presse-papiers
+Comment[en]=Clipboard text correction
 Exec=clarity
 Icon=clarity
 Terminal=false

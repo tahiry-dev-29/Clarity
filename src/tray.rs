@@ -1,10 +1,12 @@
 use ksni::{Tray, TrayMethods, menu::StandardItem};
-use std::process::Command;
 
 #[derive(Debug, Default)]
 pub struct ClarityTray;
 
 impl Tray for ClarityTray {
+    /// Clic gauche sur l'icône : ouvre les Préférences (pas le menu contextuel).
+    const MENU_ON_ACTIVATE: bool = false;
+
     fn id(&self) -> String {
         "clarity".to_owned()
     }
@@ -15,6 +17,11 @@ impl Tray for ClarityTray {
 
     fn icon_name(&self) -> String {
         "clarity-symbolic".to_owned()
+    }
+
+    /// Activation suite à un clic sur l'icône : lance les Préférences.
+    fn activate(&mut self, _x: i32, _y: i32) {
+        open_settings();
     }
 
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
@@ -28,9 +35,7 @@ impl Tray for ClarityTray {
             .into(),
             StandardItem {
                 label: crate::language::text("Paramètres", "Settings").to_owned(),
-                activate: Box::new(|_| {
-                    let _ = Command::new("/usr/bin/clarity").arg("settings").spawn();
-                }),
+                activate: Box::new(|_| open_settings()),
                 ..Default::default()
             }
             .into(),
@@ -43,6 +48,24 @@ impl Tray for ClarityTray {
             .into(),
         ]
     }
+}
+
+fn open_settings() {
+    let _ = std::process::Command::new("gdbus")
+        .args([
+            "call",
+            "--session",
+            "--dest",
+            "io.github.clarity.Clarity",
+            "--object-path",
+            "/io/github/clarity/Clarity",
+            "--method",
+            "org.gtk.Actions.Activate",
+            "settings",
+            "[]",
+            "{}",
+        ])
+        .spawn();
 }
 
 pub async fn start() -> Result<ksni::Handle<ClarityTray>, ksni::Error> {

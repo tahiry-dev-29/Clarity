@@ -9,6 +9,7 @@ pub fn show(application: &adw::Application, runtime: Handle) {
     let (default_width, default_height) = preferences_window_size();
     let window = adw::PreferencesWindow::builder()
         .application(application)
+        .icon_name("clarity")
         .title(crate::language::text(
             "Préférences de Clarity",
             "Clarity Preferences",

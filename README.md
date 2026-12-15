@@ -284,6 +284,16 @@ GitHub Actions runs all four commands on `ubuntu-24.04` for every push and pull 
 
 ## Debian package
 
+Build the optimized release binary without installing it:
+
+```sh
+./scripts/build-release.sh
+```
+
+The binary is written to `target/release/clarity`.
+
+To create a Debian package:
+
 ```sh
 cargo install cargo-deb
 cargo build --release
