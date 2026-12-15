@@ -15,17 +15,18 @@ fn main() {
             .enable_all()
             .build()
             .expect("create Tokio runtime");
-        if let Err(error) = runtime.block_on(application::correct_clipboard()) {
-            let _ = notify_rust::Notification::new()
-                .summary("Clarity")
-                .body(
-                    language::translate(ui::preferences::messages::correction_error_message(
-                        &error,
-                    ))
-                    .as_str(),
-                )
-                .show();
-        }
+        let message = match runtime.block_on(application::correct_clipboard()) {
+            Ok(()) => {
+                language::text("Texte corrigé et copié", "Text corrected and copied").to_owned()
+            }
+            Err(error) => {
+                language::translate(ui::preferences::messages::correction_error_message(&error))
+            }
+        };
+        let _ = notify_rust::Notification::new()
+            .summary("Clarity")
+            .body(&message)
+            .show();
         return;
     }
     let runtime = tokio::runtime::Builder::new_multi_thread()

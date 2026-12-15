@@ -160,8 +160,25 @@ pub(super) fn setup_action_events(context: ActionEventContext) {
                             ))
                             .show();
                     }
-                    Ok(Err(error)) => show_status(&status, correction_error_message(&error)),
-                    Err(_) => show_status(&status, "La correction a été interrompue"),
+                    Ok(Err(error)) => {
+                        let message = correction_error_message(&error);
+                        show_status(&status, message);
+                        let _ = notify_rust::Notification::new()
+                            .summary("Clarity")
+                            .body(crate::language::translate(message).as_str())
+                            .show();
+                    }
+                    Err(_) => {
+                        let message = crate::language::text(
+                            "La correction a été interrompue",
+                            "Correction was interrupted",
+                        );
+                        show_status(&status, message);
+                        let _ = notify_rust::Notification::new()
+                            .summary("Clarity")
+                            .body(message)
+                            .show();
+                    }
                 }
                 button.set_sensitive(true);
             });
