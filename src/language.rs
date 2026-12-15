@@ -9,15 +9,13 @@ enum Language {
 fn system_language() -> Language {
     static LANGUAGE: OnceLock<Language> = OnceLock::new();
     *LANGUAGE.get_or_init(|| {
-        let locale = std::env::var("LC_ALL")
-            .ok()
-            .filter(|value| !value.is_empty())
-            .or_else(|| std::env::var("LC_MESSAGES").ok())
-            .or_else(|| std::env::var("LANGUAGE").ok())
-            .or_else(|| std::env::var("LANG").ok())
+        let locale = ["LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"]
+            .iter()
+            .filter_map(|name| std::env::var(name).ok())
+            .find(|value| !value.trim().is_empty())
             .unwrap_or_default()
             .to_ascii_lowercase();
-        if locale.starts_with("fr") {
+        if locale.split(':').any(|locale| locale.starts_with("fr")) {
             Language::French
         } else {
             Language::English

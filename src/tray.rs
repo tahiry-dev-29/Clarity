@@ -29,9 +29,7 @@ impl Tray for ClarityTray {
             StandardItem {
                 label: crate::language::text("Paramètres", "Settings").to_owned(),
                 activate: Box::new(|_| {
-                    if let Ok(executable) = std::env::current_exe() {
-                        let _ = Command::new(executable).arg("settings").spawn();
-                    }
+                    let _ = Command::new("/usr/bin/clarity").arg("settings").spawn();
                 }),
                 ..Default::default()
             }

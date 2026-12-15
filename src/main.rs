@@ -18,7 +18,12 @@ fn main() {
         if let Err(error) = runtime.block_on(application::correct_clipboard()) {
             let _ = notify_rust::Notification::new()
                 .summary("Clarity")
-                .body(ui::preferences::messages::correction_error_message(&error))
+                .body(
+                    language::translate(ui::preferences::messages::correction_error_message(
+                        &error,
+                    ))
+                    .as_str(),
+                )
                 .show();
         }
         return;
@@ -37,10 +42,7 @@ fn main() {
         app.connect_activate(move |app| {
             ui::preferences::show(app, settings_handle.clone());
         });
-        let argv = [std::env::args()
-            .next()
-            .unwrap_or_else(|| "clarity".to_owned())];
-        app.run_with_args(&argv);
+        app.run();
         return;
     }
 
